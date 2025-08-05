@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Amortization Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+            text-align: right;
+            padding-right: 0.5rem;
+        }
+        table input {
+            text-align: right;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="container p-8">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Interactive Loan Amortization Calculator</h1>
+        <p class="text-center text-gray-600 mb-8">
+            Enter the actual payment amount and date for each month to see how it affects the remaining schedule and penalties.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="p-6 bg-gray-50 rounded-lg shadow-sm">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4">Loan Details</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label for="principal" class="block text-sm font-medium text-gray-700">Principal Amount</label>
+                        <input type="number" id="principal" value="110000" disabled class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-200 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label for="rate" class="block text-sm font-medium text-gray-700">Annual Interest Rate (%)</label>
+                        <input type="number" id="rate" value="8" disabled class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-200 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label for="term" class="block text-sm font-medium text-gray-700">Loan Term (Months)</label>
+                        <input type="number" id="term" value="36" disabled class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-200 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label for="monthlyPayment" class="block text-sm font-medium text-gray-700">Minimum Monthly Payment</label>
+                        <input type="number" id="monthlyPayment" value="3447.01" disabled class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-200 cursor-not-allowed">
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 bg-blue-50 rounded-lg shadow-sm">
+                <h2 class="text-xl font-semibold text-blue-800 mb-4">Summary</h2>
+                <div class="space-y-4">
+                    <p class="font-medium text-blue-800">Current Loan Term: <span id="currentTerm">36</span> months</p>
+                    <p class="font-medium text-blue-800">Total Interest Paid: $<span id="totalInterestPaid"></span></p>
+                    <p class="font-medium text-blue-800">Total Interest Saved: $<span id="interestSaved"></span></p>
+                </div>
+                <div id="nextPaymentInfo" class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <p class="font-medium text-yellow-800">Next Payment Due (Month <span id="nextPaymentMonth">1</span>): <span id="nextPaymentAmount">$3,447.01</span></p>
+                </div>
+                <button id="resetBtn" class="mt-4 w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50">
+                    Reset Calculator
+                </button>
+            </div>
+        </div>
+
+        <div id="resultsTableContainer" class="mt-8 overflow-x-auto">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Amortization Schedule</h2>
+            <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-md">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Month</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actual Date</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Starting Balance</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Scheduled Payment</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actual Payment</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Late Fee</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Principal Paid</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Interest Paid</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remaining Balance</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Download</th>
+                    </tr>
+                </thead>
+                <tbody id="amortizationTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Table rows will be inserted here by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const principal = 110000;
+            const annualRate = 0.08;
+            const loanTermMonths = 36;
+            const monthlyPayment = 3447.01;
+            const lateFee = 500;
+            const lateFeeGracePeriod = 10;
+            const defaultGracePeriod = 90;
+
+            const loanStartDate = new Date('2025-10-01');
+            const monthlyRate = annualRate / 12;
+
+            const amortizationTableBody = document.getElementById('amortizationTableBody');
+            const currentTermSpan = document.getElementById('currentTerm');
+            const totalInterestPaidSpan = document.getElementById('totalInterestPaid');
+            const interestSavedSpan = document.getElementById('interestSaved');
+            const nextPaymentMonthSpan = document.getElementById('nextPaymentMonth');
+            const nextPaymentAmountSpan = document.getElementById('nextPaymentAmount');
+            const resetBtn = document.getElementById('resetBtn');
+
+            let schedule = [];
+            let originalTotalInterest;
+
+            // Helper function to format date
+            function formatDate(date) {
+                const yyyy = date.getFullYear();
+                const mm = String(date.getMonth() + 1).padStart(2, '0');
+                const dd = String(date.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            // Function to generate and display the initial amortization table
+            function generateInitialSchedule() {
+                let balance = principal;
+                let totalInterest = 0;
+                amortizationTableBody.innerHTML = '';
+                schedule = [];
+
+                for (let i = 1; i <= loanTermMonths; i++) {
+                    const scheduledDueDate = new Date(loanStartDate);
+                    scheduledDueDate.setMonth(loanStartDate.getMonth() + i - 1);
+                    scheduledDueDate.setDate(loanStartDate.getDate());
+
+                    const interestPaid = balance * monthlyRate;
+                    let principalPaid = monthlyPayment - interestPaid;
+                    
+                    if (balance < principalPaid) {
+                        principalPaid = balance;
+                    }
+                    const remainingBalance = balance - principalPaid;
+
+                    totalInterest += interestPaid;
+                    balance = remainingBalance > 0 ? remainingBalance : 0;
+                    
+                    schedule.push({
+                        month: i,
+                        scheduledDueDate: scheduledDueDate,
+                        actualPaymentDate: scheduledDueDate,
+                        startingBalance: balance + principalPaid,
+                        scheduledPayment: monthlyPayment,
+                        actualPayment: 0,
+                        lateFee: 0,
+                        principalPaid: 0,
+                        interestPaid: 0,
+                        remainingBalance: 0,
+                        status: ''
+                    });
+                }
+                originalTotalInterest = totalInterest;
+                renderTable(schedule);
+                updateSummary(schedule);
+                recalculateSchedule(1, {}, {});
+            }
+
+            // Function to render the table rows based on the schedule array
+            function renderTable(schedule) {
+                amortizationTableBody.innerHTML = '';
+                schedule.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.dataset.month = row.month;
+                    tr.innerHTML = `
+                        <td class="px-3 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${row.month}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 scheduled-due-date">${formatDate(row.scheduledDueDate)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">
+                            <input type="date" data-month="${row.month}" data-type="date" value="${formatDate(row.actualPaymentDate)}" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 starting-balance">$${row.startingBalance.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">$${row.scheduledPayment.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500">
+                            <input type="number" data-month="${row.month}" data-type="payment" value="${row.actualPayment.toFixed(2)}" class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                        </td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 late-fee">$${row.lateFee.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 principal-paid">$${row.principalPaid.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 interest-paid">$${row.interestPaid.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 remaining-balance">$${row.remainingBalance.toFixed(2)}</td>
+                        <td class="px-3 py-3 whitespace-nowrap text-sm font-medium status"></td>
+                        <td class="px-3 py-3 whitespace-nowrap text-right text-sm font-medium">
+                            <button data-month="${row.month}" class="download-btn text-blue-600 hover:text-blue-900">Download</button>
+                        </td>
+                    `;
+                    amortizationTableBody.appendChild(tr);
+                });
+            }
+
+            // Function to recalculate the schedule from a given month
+            function recalculateSchedule(startMonth, actualPayments, actualDates) {
+                let balance = (startMonth > 1) ? schedule[startMonth - 2].remainingBalance : principal;
+                let defaultOccurred = false;
+
+                // Clear all calculated values from the start month onward
+                for(let i = startMonth - 1; i < schedule.length; i++) {
+                    const month = i + 1;
+                    const scheduledPayment = schedule[i].scheduledPayment;
+                    const scheduledDueDate = schedule[i].scheduledDueDate;
+                    let actualPayment = parseFloat(actualPayments[month]);
+                    let actualPaymentDate = actualDates[month] ? new Date(actualDates[month]) : scheduledDueDate;
+                    
+                    if (isNaN(actualPayment)) actualPayment = 0;
+                    
+                    if (defaultOccurred) {
+                        schedule[i].status = 'Default';
+                        continue;
+                    }
+                    
+                    const interestPaid = balance * monthlyRate;
+                    let lateFeeApplied = 0;
+                    
+                    const timeDifference = actualPaymentDate.getTime() - scheduledDueDate.getTime();
+                    const daysLate = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
+                    
+                    if (daysLate > lateFeeGracePeriod && actualPayment < scheduledPayment) {
+                        lateFeeApplied = lateFee;
+                    }
+
+                    if (daysLate > defaultGracePeriod && actualPayment < scheduledPayment) {
+                        schedule[i].status = 'Default';
+                        defaultOccurred = true;
+                        continue;
+                    }
+
+                    let totalPayment = actualPayment;
+                    let amountToApply = totalPayment;
+                    
+                    // Apply payment to interest, then late fees, then principal
+                    amountToApply -= interestPaid;
+                    let principalPaid = 0;
+                    if (amountToApply > 0) {
+                        amountToApply -= lateFeeApplied;
+                        if (amountToApply > 0) {
+                            principalPaid = amountToApply;
+                        } else {
+                            // Payment covered interest but not all of late fee
+                            lateFeeApplied += amountToApply;
+                            principalPaid = 0;
+                        }
+                    } else {
+                        // Not enough to cover interest, so no late fee or principal is paid
+                        principalPaid = 0;
+                        lateFeeApplied = 0;
+                    }
+
+                    let newBalance = balance - principalPaid;
+                    
+                    if (newBalance < 0) {
+                        // Handle payoff in the middle of a month
+                        principalPaid += newBalance;
+                        newBalance = 0;
+                    }
+
+                    schedule[i].startingBalance = balance;
+                    schedule[i].actualPayment = actualPayment;
+                    schedule[i].actualPaymentDate = actualPaymentDate;
+                    schedule[i].lateFee = lateFeeApplied;
+                    schedule[i].principalPaid = principalPaid;
+                    schedule[i].interestPaid = interestPaid;
+                    schedule[i].remainingBalance = newBalance;
+                    
+                    if(newBalance <= 0) {
+                        schedule[i].status = 'Paid Off';
+                        balance = 0;
+                    } else {
+                        balance = newBalance;
+                    }
+                    
+                    if (balance <= 0) break;
+                }
+                updateTable(schedule);
+                updateSummary(schedule);
+            }
+
+            // Function to update the table display
+            function updateTable(updatedSchedule) {
+                updatedSchedule.forEach((row, index) => {
+                    const tr = amortizationTableBody.querySelector(`[data-month="${row.month}"]`);
+                    if (tr) {
+                        tr.querySelector('.starting-balance').textContent = `$${row.startingBalance.toFixed(2)}`;
+                        tr.querySelector('.late-fee').textContent = `$${row.lateFee.toFixed(2)}`;
+                        tr.querySelector('.principal-paid').textContent = `$${row.principalPaid.toFixed(2)}`;
+                        tr.querySelector('.interest-paid').textContent = `$${row.interestPaid.toFixed(2)}`;
+                        tr.querySelector('.remaining-balance').textContent = `$${row.remainingBalance.toFixed(2)}`;
+                        
+                        const statusCell = tr.querySelector('.status');
+                        statusCell.textContent = row.status;
+                        statusCell.classList.toggle('text-red-600', row.status === 'Default');
+                    }
+                });
+            }
+
+            // Function to update the summary section
+            function updateSummary(updatedSchedule) {
+                const paidOffIndex = updatedSchedule.findIndex(row => row.remainingBalance <= 0 || row.status === 'Default');
+                const currentTerm = paidOffIndex !== -1 ? paidOffIndex + 1 : loanTermMonths;
+                const totalInterestPaid = updatedSchedule.reduce((sum, row) => sum + (row.month <= currentTerm ? row.interestPaid : 0), 0);
+                const interestSaved = originalTotalInterest - totalInterestPaid;
+
+                currentTermSpan.textContent = currentTerm > 0 ? currentTerm : "N/A";
+                totalInterestPaidSpan.textContent = totalInterestPaid.toFixed(2);
+                interestSavedSpan.textContent = interestSaved.toFixed(2);
+
+                const nextPaymentMonth = currentTerm > 0 ? currentTerm + 1 : 1;
+                const nextPaymentAmount = monthlyPayment.toFixed(2);
+                nextPaymentMonthSpan.textContent = nextPaymentMonth;
+                nextPaymentAmountSpan.textContent = `$${nextPaymentAmount}`;
+            }
+
+            function downloadStatement(month) {
+                const row = schedule.find(r => r.month === month);
+                if (!row) return;
+
+                const content = `
+                    --- Payment Statement ---
+                    Month: ${row.month}
+                    Scheduled Due Date: ${formatDate(row.scheduledDueDate)}
+                    Actual Payment Date: ${formatDate(row.actualPaymentDate)}
+                    -------------------------
+                    Starting Balance: $${row.startingBalance.toFixed(2)}
+                    Scheduled Payment: $${row.scheduledPayment.toFixed(2)}
+                    Actual Payment: $${row.actualPayment.toFixed(2)}
+                    Late Fee: $${row.lateFee.toFixed(2)}
+                    Principal Paid: $${row.principalPaid.toFixed(2)}
+                    Interest Paid: $${row.interestPaid.toFixed(2)}
+                    -------------------------
+                    Remaining Balance: $${row.remainingBalance.toFixed(2)}
+                    Status: ${row.status || 'On Track'}
+                `;
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `payment_statement_month_${row.month}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            // Initial setup
+            generateInitialSchedule();
+
+            // Event delegation for input fields to handle changes
+            amortizationTableBody.addEventListener('input', (event) => {
+                const inputElement = event.target;
+                if (inputElement.matches('input[type="number"]') || inputElement.matches('input[type="date"]')) {
+                    const month = parseInt(inputElement.dataset.month);
+                    
+                    let actualPayments = {};
+                    let actualDates = {};
+                    amortizationTableBody.querySelectorAll('input[data-type="payment"]').forEach(input => {
+                        actualPayments[parseInt(input.dataset.month)] = input.value;
+                    });
+                    amortizationTableBody.querySelectorAll('input[data-type="date"]').forEach(input => {
+                        actualDates[parseInt(input.dataset.month)] = input.value;
+                    });
+                    
+                    recalculateSchedule(1, actualPayments, actualDates);
+                }
+            });
+
+            // Event delegation for download buttons
+            amortizationTableBody.addEventListener('click', (event) => {
+                if (event.target.matches('.download-btn')) {
+                    const month = parseInt(event.target.dataset.month);
+                    downloadStatement(month);
+                }
+            });
+
+            resetBtn.addEventListener('click', () => {
+                generateInitialSchedule();
+            });
+        });
+    </script>
+</body>
+</html>
